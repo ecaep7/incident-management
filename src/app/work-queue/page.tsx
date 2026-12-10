@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react'
 import Link from 'next/link'
+import { useRouter } from 'next/navigation'
 import { useProfile } from '@/lib/useProfile'
 import { supabase } from '@/lib/supabase'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
@@ -14,6 +15,7 @@ import { StatCard } from '@/components/StatCard'
 
 export default function WorkQueuePage() {
   const { profile, loading: loadingProfile } = useProfile()
+  const router = useRouter()
   const [newAlerts, setNewAlerts] = useState<any[]>([])
   const [openTickets, setOpenTickets] = useState<any[]>([])
   const [loadingData, setLoadingData] = useState(true)
@@ -56,11 +58,17 @@ export default function WorkQueuePage() {
   })
 
   const summary = [
-    { label: 'Cảnh báo chờ phân loại', value: newAlerts.length, color: 'orange' },
-    { label: 'Ticket chờ duyệt', value: pendingReview.length, color: 'amber' },
-    { label: 'Quá hạn / sắp hết hạn SLA', value: slaRisk.length, color: 'red' },
-    { label: 'Ticket đang mở', value: openTickets.length, color: 'blue' },
+    { label: 'Cảnh báo chờ phân loại', value: newAlerts.length, color: 'orange', target: 'q-alerts' },
+    { label: 'Ticket chờ duyệt', value: pendingReview.length, color: 'amber', target: 'q-review' },
+    { label: 'Quá hạn / sắp hết hạn SLA', value: slaRisk.length, color: 'red', target: 'q-sla' },
+    { label: 'Ticket đang mở', value: openTickets.length, color: 'blue', target: null },
   ] as const
+
+  // Bam o so lieu: 3 o dau cuon toi danh sach tuong ung ngay ben duoi, o cuoi mo trang Danh sach ticket
+  function goTo(target: string | null) {
+    if (!target) { router.push('/tickets'); return }
+    document.getElementById(target)?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+  }
 
   return (
     <div className="flex flex-col gap-2">
@@ -70,10 +78,11 @@ export default function WorkQueuePage() {
       </div>
 
       <div className="grid grid-cols-2 gap-2 lg:grid-cols-4">
-        {summary.map((s) => <StatCard key={s.label} label={s.label} value={s.value} color={s.color} />)}
+        {summary.map((s) => <StatCard key={s.label} label={s.label} value={s.value} color={s.color} onClick={() => goTo(s.target)} />)}
       </div>
 
       <QueueCard
+        id="q-alerts"
         title="Cảnh báo chờ phân loại"
         empty="Không có cảnh báo mới."
         items={newAlerts}
@@ -88,6 +97,7 @@ export default function WorkQueuePage() {
       />
 
       <QueueCard
+        id="q-review"
         title="Ticket chờ duyệt kết quả"
         empty="Không có ticket nào chờ duyệt."
         items={pendingReview}
@@ -95,6 +105,7 @@ export default function WorkQueuePage() {
       />
 
       <QueueCard
+        id="q-sla"
         title="Ticket quá hạn hoặc sắp hết hạn SLA"
         empty="Chưa có ticket nào có nguy cơ quá hạn SLA."
         items={slaRisk}
@@ -104,11 +115,11 @@ export default function WorkQueuePage() {
   )
 }
 
-function QueueCard({ title, empty, items, render }: {
-  title: string; empty: string; items: any[]; render: (item: any) => React.ReactNode
+function QueueCard({ id, title, empty, items, render }: {
+  id: string; title: string; empty: string; items: any[]; render: (item: any) => React.ReactNode
 }) {
   return (
-    <Card>
+    <Card id={id} className="scroll-mt-4">
       <CardHeader><CardTitle>{title} ({items.length})</CardTitle></CardHeader>
       {/* Danh sach dai: chieu cao co dinh, cuon ben trong */}
       <CardContent className="scroll-thin flex max-h-[420px] flex-col gap-2 overflow-y-auto">
