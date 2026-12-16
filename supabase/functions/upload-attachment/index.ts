@@ -29,8 +29,16 @@ Deno.serve(async (req) => {
 
   let allowed = false
   if (entityType === 'TASK') {
-    const { data } = await supabaseUser.from('ticket_task').select('task_id').eq('task_id', entityId).maybeSingle()
+    const { data } = await supabaseUser.from('ticket_task').select('task_id, submitted_at').eq('task_id', entityId).maybeSingle()
     allowed = !!data
+    // Task da nop ket qua thi khong cho them tep (kiem tra truoc khi tai len kho de khong de lai tep mo coi;
+    // database con mot lop chan nua bang trigger trg_attachment_task_open)
+    if (data?.submitted_at) {
+      return new Response(
+        JSON.stringify({ status: 'error', error_code: 'TASK_ALREADY_SUBMITTED', message: 'Nhiệm vụ đã nộp kết quả, không thể thêm tệp' }),
+        { status: 409, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+      )
+    }
   } else if (entityType === 'VERIFICATION') {
     const { data } = await supabaseUser.from('incident_verification').select('verification_id').eq('verification_id', entityId).maybeSingle()
     allowed = !!data
