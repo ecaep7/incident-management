@@ -122,8 +122,12 @@ BEGIN
       AND NOT EXISTS (SELECT 1 FROM ai_suggestion s WHERE s.incident_id = ia.incident_id AND s.status = 'OK')
       AND (SELECT count(*) FROM ai_suggestion s WHERE s.incident_id = ia.incident_id AND s.status = 'ERROR') < 3
       -- bo qua canh bao vua duoc mot luot khac nhan trong 10 phut
+      -- (nhan duoc giai phong ngay khi n8n da luu ket qua OK/ERROR sau thoi diem nhan,
+      --  de lan loi duoc thu lai o luot ke tiep thay vi phai cho het 10 phut)
       AND NOT EXISTS (SELECT 1 FROM ai_claim c WHERE c.incident_id = ia.incident_id
-                        AND c.claimed_at > now() - interval '10 minutes')
+                        AND c.claimed_at > now() - interval '10 minutes'
+                        AND NOT EXISTS (SELECT 1 FROM ai_suggestion s2
+                                        WHERE s2.incident_id = c.incident_id AND s2.created_at >= c.claimed_at))
     ORDER BY ia.received_at ASC
     LIMIT LEAST(GREATEST(p_limit, 1), 20)
     FOR UPDATE OF ia SKIP LOCKED      -- luot chay song song bo qua dong dang bi luot nay giu
